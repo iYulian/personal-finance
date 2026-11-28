@@ -20,6 +20,8 @@ public class FinanceMainMenu {
             операции. Все внесённые изменения сохраняются автоматически.
             """;
 
+    public static final String HAVE_NOT_ACTIVE_USER = "Нет выбран активный пользователь. Выход из системы";
+
     public static void main(String[] args) {
         try (Scanner scanner = new Scanner(System.in)) {
             UserProxy user = null;
@@ -28,7 +30,7 @@ public class FinanceMainMenu {
                     user = FinanceUserService.userMenu(user, scanner);
                 }
                 if (user == null) {
-                    System.out.println("Нет выбран активный пользователь. Выход из системы");
+                    System.out.println(HAVE_NOT_ACTIVE_USER);
                     break;
                 }
                 System.out.println("""

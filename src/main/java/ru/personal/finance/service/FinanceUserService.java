@@ -53,6 +53,8 @@ public class FinanceUserService {
 
     public static final String USER_ALREADY_EXISTS_ERROR_MESSAGE = "Пользователь с логином %s уже существует";
 
+    public static final String NO_REGISTERED_USERS = "Нет зарегистрированных пользователей. Зарегистрируйте нового";
+
     public static final String USER_LOGIN_EXCEPTION_MESSAGE = "Ошибка при попытке залогинить пользователя. Ошибка - %s";
 
     public static final String USER_REGISTRATION_EXCEPTION_MESSAGE = "Ошибка при попытке зарегистрировать нового пользователя. Ошибка - %s";
@@ -148,7 +150,7 @@ public class FinanceUserService {
 
     private static UserProxy loginUser(Scanner scanner) {
         if (!FinanceFileUtil.hasAnyUsers()) {
-            throw new UserActionException("Нет зарегистрированных пользователей. Зарегистрируйте нового");
+            throw new UserActionException(NO_REGISTERED_USERS);
         }
         String login = scanExistingUserLogin(scanner);
         if (login == null) {

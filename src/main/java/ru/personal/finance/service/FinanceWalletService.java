@@ -37,6 +37,20 @@ public class FinanceWalletService {
             программа сохранит операцию и покажет предупреждение.
             """;
 
+    public static final String CATEGORY_FORMAT = "%s  %-7s  %-24s  %12s ₽%n";
+
+    public static final String OPERATION_ADDED = "Операция добавлена";
+
+    public static final String NO_OPERATION_IN_WALLET = "В кошельке пока нет операций";
+
+    public static final String ADD_INCOME_IN_WALLET_ERROR = "Ошибка при попытке добавить доход в кошелек. Ошибка - %s";
+
+    public static final String ADD_OUTCOME_IN_WALLET_ERROR = "Ошибка при попытке добавить расход в кошелек. Ошибка - %s";
+
+    public static final String NO_CATEGORY_TYPE_OPPERATIONS = "Нет категорий типа %s для добавления операции. Создайте категории в меню категорий";
+
+    public static final String WALLET_OPERATION_HISTORY_FORMATION_EXCEPTION = "Ошибка при попытке формирования истории операций кошелека. Ошибка - %s";
+
     public static void walletMenu(UserProxy user, Scanner scanner) {
         while (true) {
             System.out.println("""
@@ -61,7 +75,7 @@ public class FinanceWalletService {
                 try {
                     addOperation(OperationType.INCOME, user, scanner);
                 } catch (Exception e) {
-                    System.out.println("Ошибка при попытке добавить доход в кошелек. Ошибка - %s".formatted(e.getMessage()));
+                    System.out.println(ADD_INCOME_IN_WALLET_ERROR.formatted(e.getMessage()));
                 }
                 continue;
             }
@@ -69,7 +83,7 @@ public class FinanceWalletService {
                 try {
                     addOperation(OperationType.OUTCOME, user, scanner);
                 } catch (Exception e) {
-                    System.out.println("Ошибка при попытке добавить расход в кошелек. Ошибка - %s".formatted(e.getMessage()));
+                    System.out.println(ADD_OUTCOME_IN_WALLET_ERROR.formatted(e.getMessage()));
                 }
                 continue;
             }
@@ -77,7 +91,7 @@ public class FinanceWalletService {
                 try {
                     showWalletOperations(user);
                 } catch (Exception e) {
-                    System.out.println("Ошибка при попытке формирования истории операций кошелека. Ошибка - %s".formatted(e.getMessage()));
+                    System.out.println(WALLET_OPERATION_HISTORY_FORMATION_EXCEPTION.formatted(e.getMessage()));
                 }
                 continue;
             }
@@ -93,19 +107,19 @@ public class FinanceWalletService {
     private static void addOperation(OperationType type, UserProxy user, Scanner scanner) {
         Optional<Category> optionalCategory = FinanceCategoryService.getCategory(user, scanner, type);
         if (optionalCategory.isEmpty()) {
-            System.out.println("Нет категорий типа %s для добавления операции. Создайте категории в меню категорий".formatted(type.getTitle()));
+            System.out.println(NO_CATEGORY_TYPE_OPPERATIONS.formatted(type.getTitle()));
             return;
         }
         Category category = optionalCategory.get();
         BigDecimal amount = scanBigDecimalAmount(scanner);
         LocalDate date = scanLocalDate(scanner);
         user.addWalletOperation(category, amount, date);
-        System.out.println("Операция добавлена.");
+        System.out.println(OPERATION_ADDED);
     }
 
     public static void showWalletOperations(UserProxy user) {
         if (user.getWalletOperations().isEmpty()) {
-            System.out.println("В кошельке пока нет операций.");
+            System.out.println(NO_OPERATION_IN_WALLET);
             return;
         }
         Map<UUID, Category> categories = new HashMap<>();
@@ -114,7 +128,7 @@ public class FinanceWalletService {
         }
         for (Operation operation : user.getWalletOperations()) {
             Category category = categories.get(operation.getCategoryId());
-            System.out.printf("%s  %-7s  %-24s  %12s ₽%n", operation.getDate(), category.getType().getTitle(),
+            System.out.printf(CATEGORY_FORMAT, operation.getDate(), category.getType().getTitle(),
                     category.getName(), bigDecimalToString(operation.getAmount()));
         }
     }

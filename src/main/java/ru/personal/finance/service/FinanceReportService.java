@@ -53,13 +53,103 @@ public class FinanceReportService {
             из которого запущена программа.
             """;
 
+    public static final String REPORT_CATEGORY_FORMAT = "  %-24s %12s ₽%s%n";
+
     public static final String REPORT_ROW_FORMAT = "%-24s %12s %12s %12s  %s%n";
-    public static final String UNLIMITED = "Не ограничен";
-    public static final String AVAILABLE = "Есть остаток";
-    public static final String WARNING = "Приближается лимит";
+
+    public static final String YES = "да";
+
+    public static final String RUB = " ₽\n";
+
+    public static final String LIMIT = "Лимит";
+
+    public static final String UNDERLINING = "—";
+
     public static final String USED = "Исчерпан";
+
+    public static final String SPEND = "Потрачено";
+
+    public static final String REMAINS = "Остаток";
+
+    public static final String NO_ONE = "Ни одной";
+
     public static final String EXCEEDED = "Превышен";
+
+    public static final String CATEGORY = "Категория";
+
+    public static final String CONDITION = "Состояние";
+
+    public static final String UNLIMITED = "Не ограничен";
+
+    public static final String AVAILABLE = "Есть остаток";
+
+    public static final String FILE_IS_EMPTY = "Файл пуст";
+
     public static final String PERCENT_FOR_WARNING = "0.80";
+
+    public static final String WARNING = "Приближается лимит";
+
+    public static final String REPORT_SAVED = "Отчёт сохранён";
+
+    public static final String ALL_TIME_INCOME = "Общий доход: ";
+
+    public static final String OF_CATEGORY = "%s по категориям\n";
+
+    public static final String IMPORT_CANCELED = "Импорт отменён";
+
+    public static final String FILE_LIMIT = "Лимит дохода в файле";
+
+    public static final String ALL_TIME_OUTCOME = "Общие расходы: ";
+
+    public static final String INCORRECT_LIMIT = "Некорректный лимит";
+
+    public static final String WALLET_IMPORTED = "Кошелёк импортирован";
+
+    public static final String PERIOD_START_DATE = "Дата начала периода";
+
+    public static final String ALL_TIME_BALANCE = "Баланс за всё время: ";
+
+    public static final String PERIOD_END_DATE = "Дата окончания периода";
+
+    public static final String ALL_TIME_BUDGET = "Бюджеты за всё время, ₽\n";
+
+    public static final String WRITE_PATH_TO_JSON = "Введите путь к JSON-файлу";
+
+    public static final String INCORRECT_AMOUNT = "Некорректная сумма операции";
+
+    public static final String JSON_IS_NOT_CORRECT = "Некорректный JSON в файле";
+
+    public static final String WRITE_NEW_FILE_PATH = "Введите путь к новому файлу:";
+
+    public static final String HAVE_NOT_OPERATION = "  За выбранный период операций нет";
+
+    public static final String OPEARATION_WITHOUT_DATE = "В файле есть операция без даты";
+
+    public static final String REPORT_FOR_PERIOD = "Отчёт по выборке за период с %s по %s\n";
+
+    public static final String INCORRECT_OPERATION_IN_FILE = "Некорректная операция в файле";
+
+    public static final String FILE_SAVED = "Json сохранён по пути относительно корня проекта %s";
+
+    public static final String DATA_NOT_FOUND = "За выбранный период нет данных для формирования отчета";
+
+    public static final String JSON_FORMAT_EXCEPTION = "Файл содержит чужой кошелёк или неверный формат";
+
+    public static final String INCORRECT_FILE_CATEGORY = "Некорректная или повторяющаяся категория в файле";
+
+    public static final String JSON_IMPORT_ERROR = "Ошибка при попытке импортировать json файл. Ошибка - %s";
+
+    public static final String JSON_EXPORT_ERROR = "Ошибка при попытке экспортировать json файл. Ошибка - %s";
+
+    public static final String CATEGORY_NOT_FOUND = "Категорий %s пока нет. Создайте категории в меню категорий";
+
+    public static final String REPLACE_WALLET = "Заменить текущий кошелёк данными из файла? Введите «да» для подтверждения";
+
+    public static final String DATE_START_IS_AFTER_END = "Дата начала позже даты окончания. Возврат в меню отчетов и файлов";
+
+    public static final String FILE_PATH_TO_USERS_PACKAGE = "Выбран путь до каталога с учётными записями. Возврат в меню отчетов и файлов";
+
+    public static final String FILE_ALREADY_EXISTS = "Выбран путь до существующего файла. Выбирайте путь по которому нет файлов. Возврат в меню отчетов и файлов";
 
     public static void reportMenu(UserProxy user, Scanner scanner) {
         while (true) {
@@ -99,36 +189,36 @@ public class FinanceReportService {
 
     private static void importJson(UserProxy user, Scanner scanner) {
         try {
-            System.out.println("Введите путь к JSON-файлу");
+            System.out.println(WRITE_PATH_TO_JSON);
             String path = FinanceScannerUtil.scanNoEmptyString(scanner);
             Path file = Path.of(path);
             Wallet restored;
             try (Reader reader = Files.newBufferedReader(file)) {
                 restored = FinanceFileUtil.OBJECT_MAPPER.readValue(reader, Wallet.class);
                 if (restored == null) {
-                    throw new IOException("Файл пуст.");
+                    throw new IOException(FILE_IS_EMPTY);
                 }
             } catch (JsonProcessingException e) {
-                throw new RuntimeException("Некорректный JSON в файле " + path, e);
+                throw new RuntimeException(JSON_IS_NOT_CORRECT + path, e);
             }
             validate(restored, user.getUserId());
-            System.out.println("Заменить текущий кошелёк данными из файла? Введите «да» для подтверждения");
+            System.out.println(REPLACE_WALLET);
             String confirm = scanner.nextLine().strip();
-            if (confirm.equalsIgnoreCase("да")) {
+            if (confirm.equalsIgnoreCase(YES)) {
                 user.setWallet(restored);
-                System.out.println("Кошелёк импортирован.");
+                System.out.println(WALLET_IMPORTED);
             } else {
-                System.out.println("Импорт отменён.");
+                System.out.println(IMPORT_CANCELED);
             }
         } catch (Exception e) {
-            System.out.println("Ошибка при попытке экспортировать json файл. Ошибка - %s".formatted(e.getMessage()));
+            System.out.println(JSON_IMPORT_ERROR.formatted(e.getMessage()));
         }
     }
 
     public static void validate(Wallet wallet, UUID ownerId) {
         if (wallet == null || !ownerId.equals(wallet.getOwnerId())
                 || wallet.getCategories() == null || wallet.getOperations() == null) {
-            throw new IllegalArgumentException("Файл содержит чужой кошелёк или неверный формат");
+            throw new IllegalArgumentException(JSON_FORMAT_EXCEPTION);
         }
         Set<UUID> categories = new HashSet<>();
         Map<OperationType, Set<String>> names = new EnumMap<>(OperationType.class);
@@ -138,11 +228,12 @@ public class FinanceReportService {
                     || !category.getName().equals(category.getName().strip())
                     || !names.computeIfAbsent(category.getType(), key -> new TreeSet<>(String.CASE_INSENSITIVE_ORDER))
                     .add(category.getName())) {
-                throw new IllegalArgumentException("Некорректная или повторяющаяся категория в файле");
+                throw new IllegalArgumentException(INCORRECT_FILE_CATEGORY);
             }
             if (category.getLimit() != null) {
-                if (category.getType() == OperationType.INCOME)
-                    throw new IllegalArgumentException("Лимит дохода в файле");
+                if (category.getType() == OperationType.INCOME) {
+                    throw new IllegalArgumentException(FILE_LIMIT);
+                }
                 checkAmount(category.getLimit(), true);
             }
         }
@@ -150,11 +241,11 @@ public class FinanceReportService {
         for (Operation operation : wallet.getOperations()) {
             if (operation == null || operation.getId() == null || !operations.add(operation.getId())
                     || !categories.contains(operation.getCategoryId())) {
-                throw new IllegalArgumentException("Некорректная операция в файле");
+                throw new IllegalArgumentException(INCORRECT_OPERATION_IN_FILE);
             }
             checkAmount(operation.getAmount(), false);
             if (operation.getDate() == null) {
-                throw new IllegalArgumentException("В файле есть операция без даты");
+                throw new IllegalArgumentException(OPEARATION_WITHOUT_DATE);
             }
         }
     }
@@ -162,28 +253,28 @@ public class FinanceReportService {
     private static void checkAmount(BigDecimal value, boolean allowZero) {
         if (value == null || value.scale() > 2 || value.scale() < 0 || value.signum() < 0
                 || (!allowZero && value.signum() == 0)) {
-            throw new IllegalArgumentException(allowZero ? "Некорректный лимит." : "Некорректная сумма операции");
+            throw new IllegalArgumentException(allowZero ? INCORRECT_LIMIT : INCORRECT_AMOUNT);
         }
     }
 
     private static void exportJson(UserProxy user, Scanner scanner) {
         try {
-            System.out.println("Введите путь к новому файлу:");
+            System.out.println(WRITE_NEW_FILE_PATH);
             String stringPath = FinanceScannerUtil.scanNoEmptyString(scanner);
             Path path = Path.of(stringPath);
             String json = FinanceFileUtil.OBJECT_MAPPER.writeValueAsString(user.getWallet());
             if (path.toAbsolutePath().normalize().startsWith(FinanceFileUtil.USERS.toAbsolutePath().normalize())) {
-                System.out.println("Выбран путь до каталога с учётными записями. Возврат в меню отчетов и файлов");
+                System.out.println(FILE_PATH_TO_USERS_PACKAGE);
                 return;
             }
             if (FinanceFileUtil.isFilePresent(path)) {
-                System.out.println("Выбран путь до существующего файла. Выбирайте путь по которому нет файлов. Возврат в меню отчетов и файлов");
+                System.out.println(FILE_ALREADY_EXISTS);
                 return;
             }
             FinanceFileUtil.writeFile(path, json);
-            System.out.println("Json сохранён по пути относительно корня проекта %s.".formatted(path));
-        } catch (IOException e) {
-            System.out.println("Ошибка при попытке экспортировать json файл. Ошибка - %s".formatted(e.getMessage()));
+            System.out.println(FILE_SAVED.formatted(path));
+        } catch (Exception e) {
+            System.out.println(JSON_EXPORT_ERROR.formatted(e.getMessage()));
         }
     }
 
@@ -195,17 +286,17 @@ public class FinanceReportService {
     private static void showBorderedReport(UserProxy user, Scanner scanner) {
         List<Category> categories = user.getWalletCategories();
         if (categories.isEmpty()) {
-            System.out.println("Категорий %s пока нет. Создайте категории в меню категорий".formatted(""));
+            System.out.println(CATEGORY_NOT_FOUND.formatted(""));
             return;
         }
         Optional<List<UUID>> optionalSelected = selectCategories(user, scanner);
         List<UUID> selected = optionalSelected.orElse(new ArrayList<>());
-        System.out.print("Дата начала периода. ");
+        System.out.print(PERIOD_START_DATE);
         LocalDate from = FinanceScannerUtil.scanLocalDate(scanner);
-        System.out.print("Дата окончания периода. ");
+        System.out.print(PERIOD_END_DATE);
         LocalDate to = FinanceScannerUtil.scanLocalDate(scanner);
         if (from.isAfter(to)) {
-            System.out.println("Дата начала позже даты окончания. Возврат в меню отчетов и файлов.");
+            System.out.println(DATE_START_IS_AFTER_END);
             return;
         }
         String report = getReport(user, selected, from, to);
@@ -222,7 +313,7 @@ public class FinanceReportService {
                     На данный момент выбрано:
                     """);
             if (selectedCategory.isEmpty()) {
-                System.out.println("Ни одной");
+                System.out.println(NO_ONE);
             }
             selectedCategory.forEach(x -> System.out.println(x.getName()));
             int action = FinanceScannerUtil.scanLimitedInt(scanner, 0, 1);
@@ -243,7 +334,7 @@ public class FinanceReportService {
 
     private static void showReport(String report, Scanner scanner) {
         if (report.isEmpty()) {
-            System.out.println("За выбранный период нет данных для формирования отчета");
+            System.out.println(DATA_NOT_FOUND);
             return;
         }
         System.out.println("""
@@ -266,17 +357,17 @@ public class FinanceReportService {
 
     private static void writeInFile(String report, Scanner scanner) {
         try {
-            System.out.println("Введите путь к новому файлу:");
+            System.out.println(WRITE_NEW_FILE_PATH);
             String stringPath = FinanceScannerUtil.scanNoEmptyString(scanner);
             Path path = Path.of(stringPath);
             if (path.toAbsolutePath().normalize().startsWith(FinanceFileUtil.USERS.toAbsolutePath().normalize())) {
-                System.out.println("Выбран путь до каталога с учётными записями. Возврат в меню отчетов и файлов");
+                System.out.println(FILE_PATH_TO_USERS_PACKAGE);
                 return;
             }
             FinanceFileUtil.writeFile(path, report);
-            System.out.println("Отчёт сохранён.");
+            System.out.println(REPORT_SAVED);
         } catch (Exception e) {
-            System.out.println("Ошибка при попытке экспортировать json файл. Ошибка - %s".formatted(e.getMessage()));
+            System.out.println(JSON_EXPORT_ERROR.formatted(e.getMessage()));
         }
     }
 
@@ -285,15 +376,15 @@ public class FinanceReportService {
         Map<UUID, BigDecimal> filtered = from == null && to == null ? all : FinanceWalletService.getTotalsForCategoriesId(user, from, to);
         StringBuilder result = new StringBuilder();
         if (from != null || to != null || !selected.isEmpty()) {
-            result.append("Отчёт по выборке за период с %s по %s\n".formatted(from, to));
+            result.append(REPORT_FOR_PERIOD.formatted(from, to));
         }
         result.append(getTextOfSumCategoriesByOperationType(filtered, selected, OperationType.INCOME, user));
         result.append(getTextOfSumCategoriesByOperationType(filtered, selected, OperationType.OUTCOME, user));
-        result.append("Баланс за всё время: ");
+        result.append(ALL_TIME_BALANCE);
         result.append(bigDecimalToString(FinanceWalletService.getBalanceForOperations(user, all)));
-        result.append(" ₽\n");
-        result.append("Бюджеты за всё время, ₽\n");
-        result.append(REPORT_ROW_FORMAT.formatted("Категория", "Потрачено", "Лимит", "Остаток", "Состояние"));
+        result.append(RUB);
+        result.append(ALL_TIME_BUDGET);
+        result.append(REPORT_ROW_FORMAT.formatted(CATEGORY, SPEND, LIMIT, REMAINS, CONDITION));
         result.append(showCategoriesInfo(user, all));
         return result.toString();
     }
@@ -306,8 +397,8 @@ public class FinanceReportService {
             result.append(REPORT_ROW_FORMAT.formatted(
                     category.getName(),
                     bigDecimalToString(spent),
-                    limit == null ? "—" : bigDecimalToString(limit),
-                    limit == null ? "—" : bigDecimalToString(limit.subtract(spent)),
+                    limit == null ? UNDERLINING : bigDecimalToString(limit),
+                    limit == null ? UNDERLINING : bigDecimalToString(limit.subtract(spent)),
                     state(spent, limit)));
         }
         return result;
@@ -317,22 +408,22 @@ public class FinanceReportService {
                                                                        List<UUID> selected, OperationType operationType,
                                                                        UserProxy user) {
         StringBuilder result = new StringBuilder();
-        result.append("%s по категориям\n".formatted(operationType.getTitle()));
+        result.append(OF_CATEGORY.formatted(operationType.getTitle()));
         BigDecimal total = BigDecimal.ZERO;
         for (Category category : user.getWalletCategoriesByType(operationType)) {
             if (!selected.isEmpty() && !selected.contains(category.getId())) {
                 continue;
             }
             BigDecimal sum = filtered.getOrDefault(category.getId(), BigDecimal.ZERO);
-            String note = sum.signum() == 0 ? "  За выбранный период операций нет." : "";
-            result.append("  %-24s %12s ₽%s%n".formatted(category.getName(), bigDecimalToString(sum), note));
+            String note = sum.signum() == 0 ? HAVE_NOT_OPERATION : "";
+            result.append(REPORT_CATEGORY_FORMAT.formatted(category.getName(), bigDecimalToString(sum), note));
             total = total.add(sum);
         }
         if (operationType == OperationType.INCOME) {
-            result.append("Общий доход: ");
+            result.append(ALL_TIME_INCOME);
         }
         if (operationType == OperationType.OUTCOME) {
-            result.append("Общие расходы: ");
+            result.append(ALL_TIME_OUTCOME);
         }
         result.append(bigDecimalToString(total)).append(" ₽\n\n");
         return result;

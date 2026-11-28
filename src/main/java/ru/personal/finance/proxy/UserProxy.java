@@ -19,6 +19,14 @@ import static ru.personal.finance.service.FinanceWalletService.bigDecimalToStrin
 @AllArgsConstructor
 public class UserProxy {
 
+    public static final String ALL_TIME_BALANCE = "Баланс за всё время: %s ₽";
+
+    public static final String NEW_STATUS = "Статус категории %s после изменения - %s";
+
+    public static final String OUTCOME_WARNING = "Внимание Расходы превышают Доходы!!!";
+
+    public static final String CATEGORY_NOT_FOUND_ERROR_MESSAGE = "Категория «%s» не найдена в кошельке";
+
     private final User user;
 
     public UUID getUserId() {
@@ -66,8 +74,7 @@ public class UserProxy {
                 .stream()
                 .filter(x -> x.getId().equals(category.getId()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Категория %s не найдена в кошельке" + category.getName()));
+                .orElseThrow(() -> new IllegalArgumentException(CATEGORY_NOT_FOUND_ERROR_MESSAGE + category.getName()));
         try {
             Operation operation = new Operation(category.getId(), amount, date);
             wallet.getOperations().add(operation);
@@ -103,8 +110,7 @@ public class UserProxy {
                     .stream()
                     .filter(x -> x.getId().equals(category.getId()))
                     .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Категория %s не найдена в кошельке" + category.getName()));
+                    .orElseThrow(() -> new IllegalArgumentException(CATEGORY_NOT_FOUND_ERROR_MESSAGE + category.getName()));
             walletCategory.setName(categoryName);
             wallet.setVersion(wallet.getVersion() + 1);
             FinanceFileUtil.updateUserFile(user);
@@ -122,8 +128,7 @@ public class UserProxy {
                 .stream()
                 .filter(x -> x.getId().equals(category.getId()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Категория %s не найдена в кошельке" + category.getName()));
+                .orElseThrow(() -> new IllegalArgumentException(CATEGORY_NOT_FOUND_ERROR_MESSAGE + category.getName()));
         try {
             walletCategory.setLimit(limitAmount);
             wallet.setVersion(wallet.getVersion() + 1);
@@ -156,11 +161,11 @@ public class UserProxy {
         BigDecimal spent = all.getOrDefault(category.getId(), BigDecimal.ZERO);
         BigDecimal limit = category.getLimit();
         String state = FinanceReportService.state(spent, limit);
-        System.out.println("Статус категории %s после изменения - %s".formatted(category.getName(), state));
+        System.out.println(NEW_STATUS.formatted(category.getName(), state));
         BigDecimal fullAmount = FinanceWalletService.getBalanceForOperations(this, all);
         if (fullAmount.compareTo(BigDecimal.ZERO) < 0) {
-            System.out.println("Внимание Расходы превышают Доходы!!!");
+            System.out.println(OUTCOME_WARNING);
         }
-        System.out.println("Баланс за всё время: %s ₽".formatted(bigDecimalToString(fullAmount)));
+        System.out.println(ALL_TIME_BALANCE.formatted(bigDecimalToString(fullAmount)));
     }
 }
