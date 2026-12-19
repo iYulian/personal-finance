@@ -22,3 +22,11 @@ jobs:
 
       - name: Собрать проект и запустить тесты
         run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Сохранить артефакт сборки
+        uses: actions/upload-artifact@v7
+        with:
+          name: personal-finance
+          path: target/*.jar
+          if-no-files-found: error
+          retention-days: 30
