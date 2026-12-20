@@ -30,3 +30,45 @@ jobs:
           path: target/*.jar
           if-no-files-found: error
           retention-days: 30
+
+  docker:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Определить имя и тег
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "IMAGE=$repo:sha-$GITHUB_SHA" >> "$GITHUB_ENV"
+
+      - name: Собрать и проверить образ
+        shell: bash
+        run: |
+          docker build -t "$IMAGE" .
+          printf '3\n0\n' | docker run --rm -i "$IMAGE" > local.txt
+          grep -F 'ВХОД И РЕГИСТРАЦИЯ' local.txt
+
+      - name: Войти в GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Опубликовать образ
+        run: docker push "$IMAGE"
+
+      - name: Скачать и проверить опубликованный образ
+        shell: bash
+        run: |
+          docker image rm "$IMAGE"
+          docker pull "$IMAGE"
+          printf '3\n0\n' | docker run --rm -i "$IMAGE" | tee output.txt
+          grep -F 'ВХОД И РЕГИСТРАЦИЯ' output.txt
+          echo "Проверен образ $IMAGE" >> "$GITHUB_STEP_SUMMARY"
