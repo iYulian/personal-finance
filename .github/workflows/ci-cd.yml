@@ -142,12 +142,23 @@ jobs:
           repo="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "IMAGE=$repo:sha-$GITHUB_SHA" >> "$GITHUB_ENV"
 
-      - name: Собрать и проверить образ
+      - name: Собрать Docker-образ
+        run: docker build -t "$IMAGE" .
+
+      - name: E2E — проверить кошелёк после пересоздания контейнера
+        id: e2e
         shell: bash
-        run: |
-          docker build -t "$IMAGE" .
-          printf '3\n0\n' | docker run --rm -i "$IMAGE" > local.txt
-          grep -F 'ВХОД И РЕГИСТРАЦИЯ' local.txt
+        timeout-minutes: 4
+        run: bash scripts/e2e.sh "$IMAGE" | tee e2e-report.txt
+
+      - name: Сохранить отчёт E2E
+        if: always() && steps.e2e.outcome != 'skipped'
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: e2e-report.txt
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Войти в GHCR
         env:

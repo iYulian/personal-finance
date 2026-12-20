@@ -4,7 +4,7 @@ COPY pom.xml .
 COPY src/ src/
 RUN mvn -B -ntp clean verify \
     org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies \
-    -DincludeScope=runtime -DexcludeGroupIds=org.projectlombok,org.mapstruct
+    -DincludeScope=runtime -DexcludeGroupIds=org.projectlombok
 
 FROM eclipse-temurin:21-jre AS runtime
 WORKDIR /app
