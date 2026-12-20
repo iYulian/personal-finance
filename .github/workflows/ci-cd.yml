@@ -23,6 +23,17 @@ jobs:
       - name: Собрать проект и запустить тесты
         run: mvn --batch-mode --no-transfer-progress clean verify
 
+      - name: Сохранить отчёты тестирования
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            target/surefire-reports/TEST-*.xml
+            target/surefire-reports/*.txt
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Сохранить артефакт сборки
         uses: actions/upload-artifact@v7
         with:
