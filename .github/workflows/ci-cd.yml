@@ -31,8 +31,91 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Проверить Java-код через Semgrep
+        shell: bash
+        run: |
+          docker run --rm --entrypoint semgrep -v "$PWD:/src:ro" -w /src \
+            semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402 \
+            scan --config p/java --metrics=off --error --json src/main/java \
+            > "$RUNNER_TEMP/semgrep.json" || status=$?
+          jq -e 'if (.paths.scanned | length) == 0 then error("No files scanned") else
+            {scanned: (.paths.scanned | length), errors: (.errors | length),
+             findings: [.results[] | {rule: .check_id, path, line: .start.line, severity: .extra.severity}]}
+            end' "$RUNNER_TEMP/semgrep.json" | tee sast.json
+          exit "${status:-0}"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sast-semgrep
+          path: sast.json
+          if-no-files-found: error
+
+  sca:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Проверить зависимости Maven через Trivy
+        shell: bash
+        run: |
+          docker run --rm -v "$PWD:/project:ro" -w /project \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            fs --scanners vuln --list-all-pkgs --format json . > sca.json
+          jq -e '
+            [.Results[]?.Packages[]?.Name] as $names |
+            if ($names | any(endswith("jackson-core"))) then
+              [.Results[]?.Vulnerabilities[]? |
+                {PkgName, VulnerabilityID, Severity, InstalledVersion, FixedVersion}]
+            else error("Transitive dependency jackson-core missing from scan") end
+          ' sca.json | tee "$RUNNER_TEMP/vulns.json"
+          jq -e 'all(.[]; .Severity != "HIGH" and .Severity != "CRITICAL")' "$RUNNER_TEMP/vulns.json"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sca-trivy
+          path: sca.json
+          if-no-files-found: error
+
+  secrets-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Проверить историю Git через Gitleaks
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          docker run --rm -v "$PWD:/repo:ro" -w /repo -v "$RUNNER_TEMP/gitleaks:/out" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git --log-opts="--all" --redact=100 --no-banner \
+            --report-format json --report-path /out/leaks.json . || status=$?
+          jq -e '[.[]? | {RuleID, File, StartLine, Commit}]' "$RUNNER_TEMP/gitleaks/leaks.json" | tee secrets.json
+          exit "${status:-0}"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: secrets-gitleaks
+          path: secrets.json
+          if-no-files-found: error
+
   docker:
-    needs: build
+    needs: [build, sast, sca, secrets-scan]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
