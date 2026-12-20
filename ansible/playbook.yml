@@ -1,0 +1,67 @@
+---
+- name: Deploy Personal Finance
+  hosts: production
+  gather_facts: false
+  become: false
+
+  vars:
+    container_name: personal-finance
+    volume_name: finance-data
+    image_name: ghcr.io/iyulian/personal-finance
+
+  tasks:
+    - name: Check Docker availability
+      community.docker.docker_host_info:
+
+    - name: Create persistent data volume
+      community.docker.docker_volume:
+        name: "{{ volume_name }}"
+        state: present
+
+    - name: Pull application image
+      community.docker.docker_image:
+        name: "{{ image_name }}"
+        tag: "{{ image_tag }}"
+        source: pull
+        state: present
+
+    - name: Deploy application container
+      community.docker.docker_container:
+        name: "{{ container_name }}"
+        image: "{{ image_name }}:{{ image_tag }}"
+        state: started
+        restart_policy: unless-stopped
+        interactive: true
+        tty: true
+        published_ports:
+          - "127.0.0.1:8080:8080"
+        volumes:
+          - "{{ volume_name }}:/app/data"
+
+    - name: Check application container
+      community.docker.docker_container_info:
+        name: "{{ container_name }}"
+      register: container_info
+
+    - name: Verify container is running
+      ansible.builtin.assert:
+        that:
+          - container_info.exists
+          - container_info.container.State.Running
+
+    - name: Verify Java process
+      ansible.builtin.command:
+        cmd: docker exec {{ container_name }} cat /proc/1/comm
+      register: java_process
+      changed_when: false
+      failed_when: java_process.stdout | trim != 'java'
+
+    - name: Verify HTTP endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/health
+        method: GET
+        status_code: 200
+      register: health_check
+      retries: 10
+      delay: 3
+      until: health_check.status | default(0) == 200

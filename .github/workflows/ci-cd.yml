@@ -204,3 +204,61 @@ jobs:
           printf '3\n0\n' | docker run --rm -i "$IMAGE" | tee output.txt
           grep -F 'ВХОД И РЕГИСТРАЦИЯ' output.txt
           echo "Проверен образ $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Развернуть приложение на VPS
+    runs-on: ubuntu-latest
+    needs: docker
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    timeout-minutes: 15
+    env:
+      ANSIBLE_HOST_KEY_CHECKING: 'True'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Установить Ansible
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ansible
+
+      - name: Установить коллекции Ansible
+        run: ansible-galaxy collection install -r ansible/requirements.yml
+
+      - name: Настроить SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Проверить подключение к серверу
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
+          ansible production \
+            -i ansible/inventory.ini \
+            --private-key ~/.ssh/deploy_key \
+            -e "ansible_host=$SERVER_HOST" \
+            -e "ansible_user=$SERVER_USER" \
+            -m ansible.builtin.ping
+
+      - name: Развернуть приложение через Ansible
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
+          ansible-playbook \
+            -i ansible/inventory.ini \
+            ansible/playbook.yml \
+            --private-key ~/.ssh/deploy_key \
+            -e "ansible_host=$SERVER_HOST" \
+            -e "ansible_user=$SERVER_USER" \
+            -e "image_tag=sha-${GITHUB_SHA}"
