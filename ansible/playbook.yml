@@ -37,6 +37,12 @@
           - "127.0.0.1:8080:8080"
         volumes:
           - "{{ volume_name }}:/app/data"
+      register: deployment_result
+
+    - name: Report unchanged deployment
+      ansible.builtin.debug:
+        msg: "WARNING: Application is already deployed. No container changes required."
+      when: not deployment_result.changed
 
     - name: Check application container
       community.docker.docker_container_info:
