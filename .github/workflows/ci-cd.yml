@@ -160,6 +160,33 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Проверить HTTP и Java в одном контейнере
+        shell: bash
+        timeout-minutes: 2
+        run: |
+          cid=$(docker run -di -p 127.0.0.1::8080 "$IMAGE")
+          trap 'docker rm -f "$cid" >/dev/null' EXIT
+          url="http://$(docker port "$cid" 8080/tcp)"
+          for attempt in {1..20}; do
+            if curl -fs --max-time 2 "$url/health" >/dev/null &&
+               docker logs "$cid" 2>&1 | grep -F 'Выберите действие:' >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec "$cid" cat /proc/1/comm | grep -Fx java
+          docker logs "$cid" 2>&1 | grep -F 'Выберите действие:'
+          for path in health test; do
+            code=$(curl -sS --max-time 3 -o response.txt -w '%{http_code}' "$url/$path")
+            echo "/$path HTTP $code"
+            test "$code" = 200
+            if [[ "$path" == health ]]; then
+              grep -Fx '{"status":"ok"}' response.txt
+            else
+              grep -Fx 'OK' response.txt
+            fi
+          done
+
       - name: Войти в GHCR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
