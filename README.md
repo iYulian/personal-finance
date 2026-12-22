@@ -13,6 +13,11 @@ mvn -q compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java "-Dexec.mainClass=
 
 В IntelliJ IDEA откройте `pom.xml` как Maven-проект, выберите JDK 21 и запустите метод `FinanceMainMenu.main()`.
 
+## CI/CD и развёртывание
+
+- [GitHub Actions](.github/workflows/README.md) — сборка, тестирование, проверки безопасности и публикация образа.
+- [Ansible](ansible/README.md) — автоматическое развёртывание на VPS и проверка работоспособности.
+
 ## Первые действия
 
 1. Введите **2** на экране входа, затем придумайте логин и пароль.
